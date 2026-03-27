@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>KC Autoproject - Gioca e Vinci</title>
+  <style>
+    body { text-align:center; font-family:Arial, sans-serif; padding:20px; }
+    button { padding:15px; font-size:18px; margin-top:20px; cursor:pointer; }
+    input { padding:10px; font-size:16px; margin-top:10px; }
+    a { display:inline-block; margin:10px 0; font-weight:bold; color:#007BFF; text-decoration:none; }
+
+    /* Ruota */
+    #wheel-container { margin: 30px auto; width: 300px; height: 300px; position: relative; }
+    #wheel {
+      width: 100%; height: 100%; border-radius: 50%; border: 5px solid #333; 
+      background: conic-gradient(#FFD700 0% 25%, #FF5733 25% 50%, #33FF57 50% 75%, #3380FF 75% 100%);
+      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px;
+      transition: transform 5s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    #pointer { width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-bottom: 30px solid red; margin: 0 auto; }
+
+    #step2, #step3 { display:none; margin-top:20px; }
+  </style>
+</head>
+<body>
+
+<h1>🎉 KC AUTOPROJECT 🎉</h1>
+<h2>Gira la ruota e vinci!</h2>
+
+<div id="wheel-container">
+  <div id="wheel">🎁</div>
+</div>
+<div id="pointer"></div>
+
+<button id="giraBtn" onclick="gioca()">GIRA LA RUOTA</button>
+<p id="premio"></p>
+
+<div id="step2">
+  <h3>🎯 Complimenti! Hai vinto: <span id="premioVinto"></span></h3>
+  <button onclick="vaiRecensione()">⭐ pubblica una recensione per ricevere il premio </button>
+</div>
+
+<div id="step3">
+  <h3>📧 Inserisci la tua email per ricevere il premio:</h3>
+  <input type="email" id="email" placeholder="La tua email">
+  <br><br>
+  <button onclick="invia()">RICEVI PREMIO</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@2/dist/email.min.js"></script>
+<script>
+  emailjs.init("9Sz6v4ctyh7ZSjxp5"); // Public Key
+
+  const premi = ["Profumo per macchina",,"Sconto 2%","Gadget auto","sconto 5%"];
+  let premioVinto = "";
+  let giocato = localStorage.getItem("giocato") || false;
+
+  if(giocato) {
+    document.getElementById("giraBtn").disabled = true;
+    document.getElementById("giraBtn").innerText = "Hai già giocato!";
+  }
+
+  function gioca() {
+    if(giocato) return;
+
+    // premio casuale con Profumo sempre incluso
+    const casual = premi.slice(1); // rimuovo il profumo per casual
+    const indice = Math.floor(Math.random() * casual.length);
+    premioVinto = casual[indice];
+
+    // ruota animata
+    const anglePerPrize = 360 / casual.length;
+    const extraRotations = 5;
+    const randomOffset = Math.floor(Math.random() * anglePerPrize);
+    const deg = extraRotations*360 + indice*anglePerPrize + randomOffset;
+    document.getElementById("wheel").style.transform = `rotate(${deg}deg)`;
+
+    // Mostra premio dopo animazione
+    setTimeout(()=>{
+      document.getElementById("premioVinto").innerText = premioVinto;
+      document.getElementById("step2").style.display = "block";
+    }, 5000);
+  }
+
+  function vaiRecensione() {
+    // Apri il link recensione
+    window.open("https://search.google.com/local/writereview?placeid=ChIJ67tQSOtbgUcRnpskJ0S5_8U","_blank");
+    // Mostra step3
+    document.getElementById("step3").style.display = "block";
+  }
+
+  function invia() {
+    const email = document.getElementById("email").value;
+    if(!email) { alert("Inserisci email!"); return; }
+
+    // controlla se l'email ha già giocato
+    if(localStorage.getItem("email_"+email)) {
+      alert("Questa email ha già ricevuto un premio!");
+      return;
+    }
+
+    emailjs.send("service_2xge9wf","template_iou1uk9", {
+      email: email,
+      premio: premioVinto
+    }).then(()=>{
+      alert("✅ Premio inviato via email! Mostralo in ufficio per ritirarlo.");
+      localStorage.setItem("giocato", true);
+      localStorage.setItem("email_"+email,true);
+      document.getElementById("giraBtn").disabled = true;
+      document.getElementById("giraBtn").innerText = "Hai già giocato!";
+    }, (error)=>{
+      alert("❌ Errore invio email: " + JSON.stringify(error));
+    });
+  }
+</script>
+
+</body>
+</html>
